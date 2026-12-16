@@ -371,9 +371,24 @@ do
 				t9 = {
 					list = {},
 					Add = function(p26, p27, p28)
-						local thread = spawn(p28)
+						local done = false
+						local thread
 
-						if thread then
+						thread = spawn(function()
+							local ok, err = pcall(p28)
+
+							done = true
+
+							if p26.list and p26.list[p27] == thread then
+								p26.list[p27] = nil
+							end
+
+							if not ok then
+								error(err, 0)
+							end
+						end)
+
+						if thread and not done then
 							p26.list[p27] = thread
 						end
 					end,
@@ -394,6 +409,10 @@ do
 				t10 = {
 					list = {},
 					Add = function(p33, p34, p35)
+						if p33.list[p34] then
+							p33:Cancel(p34)
+						end
+
 						p33.list[p34] = p35
 					end,
 					Get = function(p36, p37)
@@ -472,6 +491,7 @@ do
 					local u182
 
 					n1 += 1
+					local id = n1
 
 					local function v183(...)
 						setthreadidentity(5)
@@ -485,10 +505,18 @@ do
 						u182 = true
 					end
 
-					t9.list[n1] = spawn(v183, ...)
+					local thread = spawn(v183, ...)
+
+					if not u182 and t9 and t9.list then
+						t9.list[id] = thread
+					end
 
 					repeat
 						if u182 then
+							if t9 and t9.list then
+								t9.list[id] = nil
+							end
+
 							if not u180 then
 								error(u181)
 							end
@@ -498,6 +526,10 @@ do
 
 						wait()
 					until not n1
+
+					if t9 and t9.list then
+						t9.list[id] = nil
+					end
 				end)
 
 				do
@@ -685,7 +717,8 @@ do
 						players = false,
 						bssui = false,
 						main = false,
-						hidemap = false
+						hidemap = false,
+						muteaudio = false
 					},
 					amulet = {
 						ant = false,
@@ -39505,8 +39538,8 @@ do
 					cloud = {},
 					shower = {},
 					meteor = {},
-					stickerskip = {},
-					maptokenskip = {},
+					stickerskip = setmetatable({}, { __mode = "k" }),
+					maptokenskip = setmetatable({}, { __mode = "k" }),
 					sprout = {},
 					flame = {},
 					fuzzbomb = {},
@@ -39519,9 +39552,10 @@ do
 					dupedbear = {},
 					puffshroom = {},
 					puffshroomspore = {},
-					leaves = {},
-					antfire = {},
+					leaves = setmetatable({}, { __mode = "k" }),
+					antfire = setmetatable({}, { __mode = "k" }),
 					avoid = {},
+					avoidEnd = {},
 					cogsaw = {},
 					rbcmap = {},
 					goldcog = {},
@@ -39756,6 +39790,98 @@ do
 
 									v587 = v587 and math.min(v587, v624) or v624
 								end
+							end
+						end
+
+						for k, v in pairs(t18.bubble) do
+							if v.End and v.End <= now2 then
+								t18.bubble[k] = nil
+							elseif v.End then
+								local rem = v.End - now2
+
+								v587 = v587 and math.min(v587, rem) or rem
+							end
+						end
+
+						for k, v in pairs(t18.mark) do
+							if v.End and v.End <= now2 then
+								t18.mark[k] = nil
+								t18.precisemark[k] = nil
+							elseif v.End then
+								local rem = v.End - now2
+
+								v587 = v587 and math.min(v587, rem) or rem
+							end
+						end
+
+						for k in pairs(t18.precisemark) do
+							if not t18.mark[k] then
+								t18.precisemark[k] = nil
+							end
+						end
+
+						for pos, exp in pairs(t18.avoidEnd) do
+							if exp <= now2 then
+								t18.avoidEnd[pos] = nil
+								t18.avoid[pos] = nil
+							else
+								local rem = exp - now2
+
+								v587 = v587 and math.min(v587, rem) or rem
+							end
+						end
+
+						for k, v in pairs(t18.bloom) do
+							if v.End and v.End <= now2 then
+								t18.bloom[k] = nil
+							elseif v.End then
+								local rem = v.End - now2
+
+								v587 = v587 and math.min(v587, rem) or rem
+							end
+						end
+
+						for _, dupedTbl in ipairs({ t18.dupedtokens, t18.dupedsmiley, t18.dupedbear }) do
+							for k, v in pairs(dupedTbl) do
+								if v.Start and now2 - v.Start > 35 then
+									dupedTbl[k] = nil
+								end
+							end
+						end
+
+						for k, v in pairs(t18.meteor) do
+							if v.End and v.End + 1 <= now2 then
+								t18.meteor[k] = nil
+							end
+						end
+
+						for k, v in pairs(t18.balloon) do
+							if not k.Parent or not v.Body or not v.Body.Parent then
+								t18.balloon[k] = nil
+							end
+						end
+
+						for k, v in pairs(t18.stickerskip) do
+							if v <= now2 or not k.Parent then
+								t18.stickerskip[k] = nil
+							end
+						end
+
+						for k, v in pairs(t18.maptokenskip) do
+							if v <= now2 or not k.Parent then
+								t18.maptokenskip[k] = nil
+							end
+						end
+
+						for k in pairs(t18.leaves) do
+							if not k.Parent then
+								t18.leaves[k] = nil
+							end
+						end
+
+						for k in pairs(t18.antfire) do
+							if not k.Parent then
+								t18.antfire[k] = nil
 							end
 						end
 
@@ -40944,7 +41070,8 @@ do
 								elseif p164 == "Bubble" and p165.Action == "Spawn" and (autofarm.bubbles or autofarm.pop or t12.face.bubbles or t12.face.gbubbles) then
 									t18.bubble[p165.ID] = {
 										Position = p165.Pos,
-										Gold = p165.Gold
+										Gold = p165.Gold,
+										End = os.clock() + 15
 									}
 									t1.tasks.bubbles = true
 
@@ -41057,7 +41184,10 @@ do
 					local Name = child.Name
 
 					if Name == "WarningDisk" and child.Size.X == 10 then
-						t18.avoid[child.Position] = 8
+						local pos = child.Position
+
+						t18.avoid[pos] = 8
+						t18.avoidEnd[pos] = os.clock() + 15
 
 						if os.clock() - u796 > 1 and t1.status == "farm" then
 							u796 = os.clock()
@@ -41093,10 +41223,13 @@ do
 				local l = c.Name
 
 				if l == "WarningDisk" and c.Size.X == 10 then
+					local pos = c.Position
+
 					wait(2)
 
 					if t18 then
-						t18.avoid[c.Position] = nil
+						t18.avoid[pos] = nil
+						t18.avoidEnd[pos] = nil
 					end
 				elseif l == "Guiding Star" then
 					t18.guiding[c] = nil
@@ -41351,7 +41484,8 @@ do
 					v848 = hookfunction(Function, newcclosure(function(p186)
 						if autofarm.blooms or autoquest.nearblooms or face.blooms then
 							t18.bloom[p186.ID] = {
-								Position = p186.Pos
+								Position = p186.Pos,
+								End = os.clock() + 45
 							}
 						end
 
@@ -41537,8 +41671,8 @@ do
 				elseif not (p196 or t12.autofarm.leaves or t12.autoquest.ants) then
 					t10:Cancel("flowers")
 					t10:Cancel("flowers2")
-					t18.leaves = {}
-					t18.antfire = {}
+					t18.leaves = setmetatable({}, { __mode = "k" })
+					t18.antfire = setmetatable({}, { __mode = "k" })
 				end
 			end
 			t10.hiddenstickers = function(p197)
@@ -41582,7 +41716,8 @@ do
 						if p203 == "Spawn" and (autofarm.precisemark or autofarm.dupedtokens or autofarm.marks or autofarm.smartboost) then
 							t18.mark[p202.Id] = {
 								Position = p202.Model.Base.Position,
-								Radius = p202.Radius
+								Radius = p202.Radius,
+								End = os.clock() + 35
 							}
 
 							if not t12.antilag.marks then
@@ -41591,7 +41726,7 @@ do
 
 							local Sign = p202.Model:WaitForChild("Sign", 1)
 
-							if t18 and Sign and Sign.FrontDecal.Texture == "http://www.roblox.com/asset/?id=8173559749" then
+							if t18 and t18.mark[p202.Id] and Sign and Sign.FrontDecal.Texture == "http://www.roblox.com/asset/?id=8173559749" then
 								t18.precisemark[p202.Id] = true
 							end
 
@@ -41702,7 +41837,7 @@ do
 					local hui = gethui()
 
 					table.insert(t69, hui)
-					t10:Add("scripts", hui.ChildAdded:Connect(v882))
+					t10:Add("scripts_hui", hui.ChildAdded:Connect(v882))
 				end
 
 				for _, v in ipairs(t69) do
@@ -69368,22 +69503,179 @@ Are you sure you want to enable it?]])
 			Frame2 = nil
 		end
 	end, antilag, "norender")
+	local HIDE_CLASS_KIND = {
+		Part = "BasePart",
+		MeshPart = "BasePart",
+		WedgePart = "BasePart",
+		CornerWedgePart = "BasePart",
+		TrussPart = "BasePart",
+		UnionOperation = "BasePart",
+		NegateOperation = "BasePart",
+		IntersectOperation = "BasePart",
+		SpawnLocation = "BasePart",
+		Seat = "BasePart",
+		VehicleSeat = "BasePart",
+		SkateboardPlatform = "BasePart",
+		FlagStand = "BasePart",
+		Decal = "Decal",
+		Texture = "Decal",
+		ParticleEmitter = "Enabled",
+		Trail = "Enabled",
+		Beam = "Enabled",
+		Fire = "Enabled",
+		Smoke = "Enabled",
+		Sparkles = "Enabled",
+		PointLight = "Enabled",
+		SpotLight = "Enabled",
+		SurfaceLight = "Enabled",
+		BillboardGui = "Enabled",
+		SurfaceGui = "Enabled",
+		Highlight = "Enabled",
+		Clouds = "Enabled",
+		BloomEffect = "Enabled",
+		BlurEffect = "Enabled",
+		ColorCorrectionEffect = "Enabled",
+		SunRaysEffect = "Enabled",
+		DepthOfFieldEffect = "Enabled",
+		SelectionBox = "Visible",
+		SelectionSphere = "Visible"
+	}
+
+	local function restoreVisualInstance(inst, saved)
+		pcall(function()
+			if saved.kind == "BasePart" then
+				inst.LocalTransparencyModifier = saved.ltm
+				inst.CastShadow = saved.shadow
+			elseif saved.kind == "Decal" then
+				inst.Transparency = saved.transparency
+			elseif saved.kind == "Enabled" then
+				inst.Enabled = saved.enabled
+			elseif saved.kind == "Visible" then
+				inst.Visible = saved.visible
+			end
+		end)
+	end
+
+	local hiddenPlayerCache = setmetatable({}, { __mode = "k" })
+	local hiddenPlayerConns = {}
+
+	local function hidePlayerInstance(inst)
+		local kind = HIDE_CLASS_KIND[inst.ClassName]
+		if not kind then
+			return
+		end
+		if kind == "BasePart" then
+			if not hiddenPlayerCache[inst] then
+				hiddenPlayerCache[inst] = {
+					kind = "BasePart",
+					ltm = inst.LocalTransparencyModifier,
+					shadow = inst.CastShadow
+				}
+			end
+			inst.LocalTransparencyModifier = 1
+			inst.CastShadow = false
+		elseif kind == "Decal" then
+			if not hiddenPlayerCache[inst] then
+				hiddenPlayerCache[inst] = {
+					kind = "Decal",
+					transparency = inst.Transparency
+				}
+			end
+			inst.Transparency = 1
+		elseif kind == "Enabled" then
+			if not hiddenPlayerCache[inst] then
+				hiddenPlayerCache[inst] = {
+					kind = "Enabled",
+					enabled = inst.Enabled
+				}
+			end
+			inst.Enabled = false
+		elseif kind == "Visible" then
+			if not hiddenPlayerCache[inst] then
+				hiddenPlayerCache[inst] = {
+					kind = "Visible",
+					visible = inst.Visible
+				}
+			end
+			inst.Visible = false
+		end
+	end
+
+	local function detachPlayerHide(player)
+		local entry = hiddenPlayerConns[player]
+		if entry then
+			if entry.charAdded then
+				pcall(function()
+					entry.charAdded:Disconnect()
+				end)
+			end
+			if entry.descAdded then
+				pcall(function()
+					entry.descAdded:Disconnect()
+				end)
+			end
+			hiddenPlayerConns[player] = nil
+		end
+	end
+
+	local function hidePlayerCharacter(player, character)
+		local entry = hiddenPlayerConns[player]
+		if not entry or not character then
+			return
+		end
+		if entry.descAdded then
+			pcall(function()
+				entry.descAdded:Disconnect()
+			end)
+			entry.descAdded = nil
+		end
+		for _, desc in ipairs(character:GetDescendants()) do
+			if HIDE_CLASS_KIND[desc.ClassName] then
+				pcall(hidePlayerInstance, desc)
+			end
+		end
+		entry.descAdded = character.DescendantAdded:Connect(function(desc)
+			if HIDE_CLASS_KIND[desc.ClassName] then
+				pcall(hidePlayerInstance, desc)
+			end
+		end)
+	end
+
+	local function attachPlayerHide(player)
+		if player == LocalPlayer then
+			return
+		end
+		detachPlayerHide(player)
+		local entry = {}
+		hiddenPlayerConns[player] = entry
+		entry.charAdded = player.CharacterAdded:Connect(function(character)
+			hidePlayerCharacter(player, character)
+		end)
+		if player.Character then
+			hidePlayerCharacter(player, player.Character)
+		end
+	end
+
 	debug_.players = v3584("Hide Other Players", antiLag, function(p809)
 		if p809 and not t10:Get("antilagplayers") then
 			for _, player in ipairs(Players:GetPlayers()) do
-				if player ~= LocalPlayer then
-					(player.Character or player.CharacterAdded:Wait()):Destroy()
-				end
+				attachPlayerHide(player)
 			end
 
-			t10:Add("antilagplayers", Players.PlayerAdded:Connect(function(player)
-				if player ~= LocalPlayer then
-					n1 += 1
-					t10:Add(n1, player.CharacterAdded:Connect(function(character)
-						character:Destroy()
-					end))
-				end
-			end))
+			t10:Add("antilagplayers", Players.PlayerAdded:Connect(attachPlayerHide))
+			t10:Add("antilagplayers_rem", Players.PlayerRemoving:Connect(detachPlayerHide))
+		elseif not p809 then
+			t10:Cancel("antilagplayers")
+			t10:Cancel("antilagplayers_rem")
+
+			for player in pairs(hiddenPlayerConns) do
+				detachPlayerHide(player)
+			end
+
+			for inst, saved in pairs(hiddenPlayerCache) do
+				restoreVisualInstance(inst, saved)
+				hiddenPlayerCache[inst] = nil
+			end
 		end
 	end, antilag, "players")
 	debug_.bssui = v3584("Hide BSS UI", antiLag, function(p810)
@@ -69409,17 +69701,40 @@ Are you sure you want to enable it?]])
 			Lighting.FogEnd = math.huge
 			Lighting.FogStart = math.huge
 			Lighting.Brightness = 0
-			t10:Add("antilag", Lighting.Changed:Connect(function()
-				Lighting.GlobalShadows = false
-				Lighting.FogEnd = math.huge
-				Lighting.FogStart = math.huge
-				Lighting.Brightness = 0
+			t10:Add("antilag", Lighting.Changed:Connect(function(prop)
+				if prop == "GlobalShadows" then
+					if Lighting.GlobalShadows ~= false then
+						Lighting.GlobalShadows = false
+					end
+				elseif prop == "FogEnd" then
+					if Lighting.FogEnd ~= math.huge then
+						Lighting.FogEnd = math.huge
+					end
+				elseif prop == "FogStart" then
+					if Lighting.FogStart ~= math.huge then
+						Lighting.FogStart = math.huge
+					end
+				elseif prop == "Brightness" then
+					if Lighting.Brightness ~= 0 then
+						Lighting.Brightness = 0
+					end
+				end
 			end))
+		elseif not p811 then
+			t10:Cancel("antilag")
 		end
 	end, antilag, "main")
 
 	local hideMapCache = setmetatable({}, { __mode = "k" })
 	local hideMapLightingSaved = nil
+	local HIDE_MAP_WATCHED_FOLDERS = {
+		HiddenStickers = true,
+		Collectibles = true,
+		Particles = true,
+		Bees = true,
+		Balloons = true
+	}
+	local hideMapFolders = {}
 
 	local function isProtectedHideMapInstance(inst)
 		local char = LocalPlayer.Character
@@ -69433,23 +69748,27 @@ Are you sure you want to enable it?]])
 		if cam and (inst == cam or inst:IsDescendantOf(cam)) then
 			return true
 		end
-		local hiddenStickersFolder = workspace:FindFirstChild("HiddenStickers")
+		local hiddenStickersFolder = hideMapFolders.HiddenStickers
 		if hiddenStickersFolder and (inst == hiddenStickersFolder or inst:IsDescendantOf(hiddenStickersFolder)) then
 			return true
 		end
-		local collectiblesFolder = workspace:FindFirstChild("Collectibles")
+		local collectiblesFolder = hideMapFolders.Collectibles
 		if collectiblesFolder and (inst == collectiblesFolder or inst:IsDescendantOf(collectiblesFolder)) then
 			return true
 		end
 		return false
 	end
 
-	local function hideMapInstance(inst)
+	local function hideMapInstance(inst, skipCache)
+		local kind = HIDE_CLASS_KIND[inst.ClassName]
+		if not kind then
+			return
+		end
 		if isProtectedHideMapInstance(inst) then
 			return
 		end
-		if inst:IsA("BasePart") and not inst:IsA("Terrain") then
-			if not hideMapCache[inst] then
+		if kind == "BasePart" then
+			if not skipCache and not hideMapCache[inst] then
 				hideMapCache[inst] = {
 					kind = "BasePart",
 					ltm = inst.LocalTransparencyModifier,
@@ -69458,24 +69777,24 @@ Are you sure you want to enable it?]])
 			end
 			inst.LocalTransparencyModifier = 1
 			inst.CastShadow = false
-		elseif inst:IsA("Decal") or inst:IsA("Texture") then
-			if not hideMapCache[inst] then
+		elseif kind == "Decal" then
+			if not skipCache and not hideMapCache[inst] then
 				hideMapCache[inst] = {
 					kind = "Decal",
 					transparency = inst.Transparency
 				}
 			end
 			inst.Transparency = 1
-		elseif inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("Fire") or inst:IsA("Smoke") or inst:IsA("Sparkles") or inst:IsA("Light") or inst:IsA("BillboardGui") or inst:IsA("SurfaceGui") or inst:IsA("Highlight") or inst:IsA("PostEffect") or inst:IsA("Clouds") then
-			if not hideMapCache[inst] then
+		elseif kind == "Enabled" then
+			if not skipCache and not hideMapCache[inst] then
 				hideMapCache[inst] = {
 					kind = "Enabled",
 					enabled = inst.Enabled
 				}
 			end
 			inst.Enabled = false
-		elseif inst:IsA("SelectionBox") or inst:IsA("SelectionSphere") then
-			if not hideMapCache[inst] then
+		elseif kind == "Visible" then
+			if not skipCache and not hideMapCache[inst] then
 				hideMapCache[inst] = {
 					kind = "Visible",
 					visible = inst.Visible
@@ -69485,26 +69804,28 @@ Are you sure you want to enable it?]])
 		end
 	end
 
-	local function restoreMapInstance(inst, saved)
-		pcall(function()
-			if saved.kind == "BasePart" then
-				inst.LocalTransparencyModifier = saved.ltm
-				inst.CastShadow = saved.shadow
-			elseif saved.kind == "Decal" then
-				inst.Transparency = saved.transparency
-			elseif saved.kind == "Enabled" then
-				inst.Enabled = saved.enabled
-			elseif saved.kind == "Visible" then
-				inst.Visible = saved.visible
-			end
-		end)
-	end
-
 	debug_.hidemap = v3584("Hide Map", antiLag, function(enabled)
 		t9:Cancel("hidemap")
 		t10:Cancel("hidemap")
+		t10:Cancel("hidemap_fadd")
+		t10:Cancel("hidemap_frem")
 
 		if enabled then
+			for name in pairs(HIDE_MAP_WATCHED_FOLDERS) do
+				hideMapFolders[name] = workspace:FindFirstChild(name)
+			end
+
+			t10:Add("hidemap_fadd", workspace.ChildAdded:Connect(function(child)
+				if HIDE_MAP_WATCHED_FOLDERS[child.Name] then
+					hideMapFolders[child.Name] = child
+				end
+			end))
+			t10:Add("hidemap_frem", workspace.ChildRemoved:Connect(function(child)
+				if HIDE_MAP_WATCHED_FOLDERS[child.Name] and hideMapFolders[child.Name] == child then
+					hideMapFolders[child.Name] = nil
+				end
+			end))
+
 			if hideMapLightingSaved == nil then
 				hideMapLightingSaved = Lighting.GlobalShadows
 			end
@@ -69513,7 +69834,9 @@ Are you sure you want to enable it?]])
 			t9:Add("hidemap", function()
 				local count = 0
 				for _, inst in ipairs(workspace:GetDescendants()) do
-					pcall(hideMapInstance, inst)
+					if HIDE_CLASS_KIND[inst.ClassName] then
+						pcall(hideMapInstance, inst, false)
+					end
 					count += 1
 					if count >= 200 then
 						count = 0
@@ -69521,14 +69844,24 @@ Are you sure you want to enable it?]])
 					end
 				end
 				for _, inst in ipairs(Lighting:GetDescendants()) do
-					pcall(hideMapInstance, inst)
+					if HIDE_CLASS_KIND[inst.ClassName] then
+						pcall(hideMapInstance, inst, false)
+					end
 				end
 			end)
 
 			t10:Add("hidemap", workspace.DescendantAdded:Connect(function(inst)
-				pcall(hideMapInstance, inst)
+				if not HIDE_CLASS_KIND[inst.ClassName] then
+					return
+				end
+				local particlesFolder = hideMapFolders.Particles
+				local beesFolder = hideMapFolders.Bees
+				local isTransient = (particlesFolder and inst:IsDescendantOf(particlesFolder)) or (beesFolder and inst:IsDescendantOf(beesFolder))
+				pcall(hideMapInstance, inst, isTransient)
 			end))
 		else
+			table.clear(hideMapFolders)
+
 			if hideMapLightingSaved ~= nil then
 				Lighting.GlobalShadows = hideMapLightingSaved
 				hideMapLightingSaved = nil
@@ -69537,7 +69870,7 @@ Are you sure you want to enable it?]])
 			t9:Add("hidemap", function()
 				local count = 0
 				for inst, saved in pairs(hideMapCache) do
-					restoreMapInstance(inst, saved)
+					restoreVisualInstance(inst, saved)
 					hideMapCache[inst] = nil
 					count += 1
 					if count >= 400 then
@@ -69549,6 +69882,80 @@ Are you sure you want to enable it?]])
 		end
 	end, antilag, "hidemap", {
 		Tooltip = "Hides map visuals locally to reduce lag.\nKeeps physics, collisions, and game data intact."
+	})
+
+	local savedMasterVolume = nil
+	local muteAudioFallbackActive = false
+	local mutedSoundCache = setmetatable({}, { __mode = "k" })
+
+	local function muteSoundInstance(inst)
+		if inst.ClassName == "Sound" then
+			if mutedSoundCache[inst] == nil then
+				mutedSoundCache[inst] = inst.Volume
+			end
+			inst.Volume = 0
+		end
+	end
+
+	debug_.muteaudio = v3584("Mute Audio", antiLag, function(enabled)
+		t10:Cancel("muteaudio_ss")
+		t10:Cancel("muteaudio_ws")
+
+		if enabled then
+			local ok = pcall(function()
+				local gs = UserSettings():GetService("UserGameSettings")
+				if savedMasterVolume == nil then
+					savedMasterVolume = gs.MasterVolume
+				end
+				gs.MasterVolume = 0
+			end)
+
+			if not ok then
+				muteAudioFallbackActive = true
+				local SoundService = v13("SoundService")
+
+				for _, inst in ipairs(SoundService:GetDescendants()) do
+					if inst.ClassName == "Sound" then
+						pcall(muteSoundInstance, inst)
+					end
+				end
+				for _, inst in ipairs(workspace:GetDescendants()) do
+					if inst.ClassName == "Sound" then
+						pcall(muteSoundInstance, inst)
+					end
+				end
+
+				t10:Add("muteaudio_ss", SoundService.DescendantAdded:Connect(function(inst)
+					if inst.ClassName == "Sound" then
+						pcall(muteSoundInstance, inst)
+					end
+				end))
+				t10:Add("muteaudio_ws", workspace.DescendantAdded:Connect(function(inst)
+					if inst.ClassName == "Sound" then
+						pcall(muteSoundInstance, inst)
+					end
+				end))
+			end
+		else
+			if savedMasterVolume ~= nil then
+				pcall(function()
+					UserSettings():GetService("UserGameSettings").MasterVolume = savedMasterVolume
+				end)
+				savedMasterVolume = nil
+			end
+
+			if muteAudioFallbackActive then
+				for inst, vol in pairs(mutedSoundCache) do
+					pcall(function()
+						inst.Volume = vol
+					end)
+					mutedSoundCache[inst] = nil
+				end
+				muteAudioFallbackActive = false
+			end
+		end
+	end, antilag, "muteaudio", {
+		Tooltip = "Mutes game audio locally to reduce\naudio processing during long AFK."
 	})
 
 	if v98 then
@@ -70358,6 +70765,7 @@ if built ~= 1 then
 		t5.ToggleSwitch(debug_.bssui, antilag.bssui)
 		t5.ToggleSwitch(debug_.main, antilag.main)
 		t5.ToggleSwitch(debug_.hidemap, antilag.hidemap)
+		t5.ToggleSwitch(debug_.muteaudio, antilag.muteaudio)
 		t5.ToggleSwitch(debug_.fastshower, detected.fastshower, true)
 		t5.ToggleSwitch(debug_.fastcoconut, detected.fastcoconut, true)
 		t5.ToggleSwitch(debug_.fastcombococonut, detected.fastcombococonut, true)
