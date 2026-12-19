@@ -2574,9 +2574,9 @@ do
 								local Value4 = LocalPlayer.SpawnPos.Value
 
 								if Value4.LookVector:Dot((HumanoidRootPart.Position - Value4.Position).Unit) > 0 then
-									v432 += Vector3.new(0, 0, 5)
+									v432 += Vector3.new(0, 0, 3)
 								else
-									v432 += Vector3.new(0, 0, 4)
+									v432 += Vector3.new(0, 0, 2)
 								end
 							end
 
@@ -2590,10 +2590,7 @@ do
 								RunService.Heartbeat:Wait()
 							end
 
-							local checkTarget = p89 and v432 or p85
-							local maxDist = p89 and 12 or 9
-
-							if (HumanoidRootPart.Position - checkTarget).magnitude > maxDist then
+							if (HumanoidRootPart.Position - p85).magnitude > 9 then
 								return
 							end
 						end
@@ -57170,6 +57167,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		local lastPollen = LocalPlayer.CoreStats.Pollen.Value
 		local lastConvertProgress = os.clock()
 		local nudgedHive = false
+		local convertFails = 0
 
 		while u111(p452, nil, true) do
 			if not RunService.Heartbeat:Wait() then
@@ -57204,33 +57202,67 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 
 			if Value2.Phase.Value == "Idle" then
+				local hivePos = LocalPlayer.SpawnPos.Value.Position
+
+				if (HumanoidRootPart.Position - hivePos).magnitude > 4.5 then
+					Humanoid:MoveTo(hivePos)
+
+					local moveStart = os.clock()
+
+					while not p452.cancelled and (HumanoidRootPart.Position - hivePos).magnitude > 4 and os.clock() - moveStart < 1 do
+						RunService.Heartbeat:Wait()
+					end
+				end
+
 				u60(t11.Hives, LocalPlayer, Value2.Platform.Value)
 
 				local now2 = os.clock()
 
-				while Value2.Phase.Value == "Idle" and os.clock() - now2 < 2 do
+				while not p452.cancelled and Value2.Phase.Value == "Idle" and os.clock() - now2 < 1.5 do
 					RunService.Heartbeat:Wait()
 				end
 
 				if Value2.Phase.Value == "Idle" then
+					local ab = LocalPlayer.PlayerGui.ScreenGui:FindFirstChild("ActivateButton")
+
+					if ab and ab.Visible and firesignal then
+						pcall(firesignal, ab.MouseButton1Click)
+					end
+
 					local hiveCmd = Events:FindFirstChild("PlayerHiveCommand")
 
 					if hiveCmd then
 						pcall(function()
 							hiveCmd:FireServer("ToggleHoneyMaking")
 						end)
-						wait(0.5)
+					end
+
+					local retryStart = os.clock()
+
+					while not p452.cancelled and Value2.Phase.Value == "Idle" and os.clock() - retryStart < 1 do
+						RunService.Heartbeat:Wait()
 					end
 				end
 
 				if Value2.Phase.Value == "Idle" then
+					convertFails += 1
 					t6.error("Failed to press convert button")
+
+					if convertFails >= 5 then
+						break
+					elseif convertFails >= 3 and t12.vars.movement == "Tween" then
+						v131(p452, hivePos)
+					end
+				else
+					convertFails = 0
 				end
+			else
+				convertFails = 0
 			end
 
 			local curPollen = LocalPlayer.CoreStats.Pollen.Value
 
-			if curPollen < lastPollen - 1 or (t12.convert.balloon and u60(ClientStatCache.Get, nil, "HiveBalloon")) then
+			if curPollen < lastPollen - 1 or (Value2.Phase.Value ~= "Idle" and t12.convert.balloon and u60(ClientStatCache.Get, nil, "HiveBalloon")) then
 				lastPollen = curPollen
 				lastConvertProgress = os.clock()
 				nudgedHive = false
