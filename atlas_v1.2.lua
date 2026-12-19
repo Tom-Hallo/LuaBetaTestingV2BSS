@@ -2570,16 +2570,6 @@ do
 
 							local v432 = p85
 
-							if p89 and t12.vars.movement == "Tween" then
-								local Value4 = LocalPlayer.SpawnPos.Value
-
-								if Value4.LookVector:Dot((HumanoidRootPart.Position - Value4.Position).Unit) > 0 then
-									v432 += Vector3.new(0, 0, 3)
-								else
-									v432 += Vector3.new(0, 0, 2)
-								end
-							end
-
 							if t12.vars.movement == "Tween" and not v131(p84, v432) or t12.vars.movement == "Walk" and not v132(p84, p85, p86, p87) then
 								return
 							end
@@ -56812,9 +56802,89 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 
 		do
 			local n70 = 0
+			local mcFullSince
+			local lastPollenVal
+			local lastPollenTime
+			local recentPollenRate = 0
+			local recentPollenRateTime = 0
+			local MC_SUFFIX_MULT = {
+				[""] = 1,
+				K = 1e3,
+				M = 1e6,
+				B = 1e9,
+				T = 1e12,
+				Q = 1e15,
+				QA = 1e15,
+				QD = 1e15,
+				QN = 1e18,
+				QI = 1e18
+			}
+
+			local function getPollenPerSec()
+				local uiRate = 0
+				local ok, text = pcall(function()
+					local sg = LocalPlayer.PlayerGui:FindFirstChild("ScreenGui")
+					if not sg then
+						return nil
+					end
+					local dv = sg:FindFirstChild("DebugView")
+					local hud = (dv and dv:FindFirstChild("MeterHUD")) or sg:FindFirstChild("MeterHUD")
+					if not hud then
+						return nil
+					end
+					local pm = hud:FindFirstChild("PollenMeter")
+					local bar = pm and pm:FindFirstChild("Bar")
+					local lbl = bar and bar:FindFirstChild("PerSecLabel")
+					return lbl and lbl.Text or nil
+				end)
+
+				if ok and type(text) == "string" then
+					local clean = string.gsub(text, ",", "")
+					local numStr, suf = string.match(clean, "([%d%.]+)%s*([KMBTQkmbtq]?[a-zA-Z]?)%s*/%s*[sS]")
+					local num = numStr and tonumber(numStr)
+
+					if num then
+						local mult = MC_SUFFIX_MULT[string.upper(suf or "")] or 1
+						uiRate = num * mult
+					end
+				end
+
+				local freshDeltaRate = (os.clock() - recentPollenRateTime <= 2.5) and recentPollenRate or 0
+
+				return math.max(uiRate, freshDeltaRate)
+			end
 
 			local function v2790()
-				local v2791 = LocalPlayer.CoreStats.Pollen.Value / LocalPlayer.CoreStats.Capacity.Value * 100
+				local curPollen = LocalPlayer.CoreStats.Pollen.Value
+				local v2791 = curPollen / LocalPlayer.CoreStats.Capacity.Value * 100
+				local nowClk = os.clock()
+				local fullThresh = t12.convert.honeyat >= 100 and 99.5 or t12.convert.honeyat
+
+				if v2791 < fullThresh then
+					mcFullSince = nil
+
+					if lastPollenVal and lastPollenTime then
+						local dt = nowClk - lastPollenTime
+
+						if dt >= 0.05 then
+							local dPollen = curPollen - lastPollenVal
+
+							if dPollen > 0 then
+								recentPollenRate = dPollen / dt
+								recentPollenRateTime = nowClk
+							end
+
+							lastPollenVal = curPollen
+							lastPollenTime = nowClk
+						end
+					else
+						lastPollenVal = curPollen
+						lastPollenTime = nowClk
+					end
+				else
+					lastPollenVal = curPollen
+					lastPollenTime = nowClk
+				end
 
 				if t12.convert.wait then
 					if n70 then
@@ -57012,6 +57082,29 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 
 				if not playerActiveTimes.Coconut or not (os.time() - playerActiveTimes.Coconut < 10) then
 					if not playerActiveTimes["Micro-Converter"] or not (os.time() - playerActiveTimes["Micro-Converter"] < 5) then
+						local fullThresh = convert.honeyat >= 100 and 99.5 or convert.honeyat
+
+						if p450 and convert.honey and convert.instant and convert.instants and convert.instants["Micro Converter"] and v2801 >= fullThresh and not u60(BuffTile.GetBuffInfo, "Festive Blessing") and u65 and v67(HumanoidRootPart.Position) == u65 then
+							mcFullSince = mcFullSince or os.clock()
+
+							if getPollenPerSec() >= 1e11 or os.clock() - mcFullSince >= 2 then
+								local mcCount = u60(ClientStatCache.Get, nil, {
+									"Eggs",
+									"Micro-Converter"
+								})
+
+								if mcCount and mcCount > 0 then
+									Events.PlayerActivesCommand:FireServer({
+										Name = "Micro-Converter"
+									})
+									playerActiveTimes["Micro-Converter"] = os.time()
+									mcFullSince = nil
+
+									return
+								end
+							end
+						end
+
 						if p450 and convert.honey and convert.honeyat <= v2801 and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
 							if t12.beesmas.snowflake and t12.beesmas.snowflakeat <= v2801 and (not playerActiveTimes.Snowflake or os.time() - playerActiveTimes.Snowflake > 3) then
 								if u65 and not (v67(HumanoidRootPart.Position) ~= u65 or u60(BuffTile.GetBuffInfo, "Cool Breeze")) then
@@ -57174,7 +57267,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				break
 			end
 
-			if not v133(p452, LocalPlayer.SpawnPos.Value.Position, "Hive", nil, nil, true) then
+			local hivePos = (Value2.Platform.Value and Value2.Platform.Value.Position) or LocalPlayer.SpawnPos.Value.Position
+
+			if not v133(p452, hivePos, "Hive", nil, nil, true) then
 				return true
 			end
 
@@ -57202,16 +57297,33 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 
 			if Value2.Phase.Value == "Idle" then
-				local hivePos = LocalPlayer.SpawnPos.Value.Position
+				local dx = HumanoidRootPart.Position.X - hivePos.X
+				local dz = HumanoidRootPart.Position.Z - hivePos.Z
+				local horizDist = math.sqrt(dx * dx + dz * dz)
 
-				if (HumanoidRootPart.Position - hivePos).magnitude > 4.5 then
+				if horizDist > 3.5 then
 					Humanoid:MoveTo(hivePos)
 
 					local moveStart = os.clock()
 
-					while not p452.cancelled and (HumanoidRootPart.Position - hivePos).magnitude > 4 and os.clock() - moveStart < 1 do
+					while not p452.cancelled and os.clock() - moveStart < 1 do
+						local mdx = HumanoidRootPart.Position.X - hivePos.X
+						local mdz = HumanoidRootPart.Position.Z - hivePos.Z
+
+						if math.sqrt(mdx * mdx + mdz * mdz) <= 3.0 then
+							break
+						end
+
 						RunService.Heartbeat:Wait()
 					end
+				end
+
+				Humanoid:Move(Vector3.zero, false)
+
+				local settleStart = os.clock()
+
+				while not p452.cancelled and HumanoidRootPart.AssemblyLinearVelocity.Magnitude > 0.5 and os.clock() - settleStart < 1.5 do
+					RunService.Heartbeat:Wait()
 				end
 
 				u60(t11.Hives, LocalPlayer, Value2.Platform.Value)
@@ -57223,12 +57335,6 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 
 				if Value2.Phase.Value == "Idle" then
-					local ab = LocalPlayer.PlayerGui.ScreenGui:FindFirstChild("ActivateButton")
-
-					if ab and ab.Visible and firesignal then
-						pcall(firesignal, ab.MouseButton1Click)
-					end
-
 					local hiveCmd = Events:FindFirstChild("PlayerHiveCommand")
 
 					if hiveCmd then
@@ -57237,21 +57343,49 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end)
 					end
 
-					local retryStart = os.clock()
+					local cmdStart = os.clock()
 
-					while not p452.cancelled and Value2.Phase.Value == "Idle" and os.clock() - retryStart < 1 do
+					while not p452.cancelled and Value2.Phase.Value == "Idle" and os.clock() - cmdStart < 1.5 do
 						RunService.Heartbeat:Wait()
 					end
 				end
 
 				if Value2.Phase.Value == "Idle" then
+					local ab = LocalPlayer.PlayerGui.ScreenGui:FindFirstChild("ActivateButton")
+
+					if ab and ab.Visible and firesignal then
+						pcall(firesignal, ab.MouseButton1Click)
+
+						local abStart = os.clock()
+
+						while not p452.cancelled and Value2.Phase.Value == "Idle" and os.clock() - abStart < 1 do
+							RunService.Heartbeat:Wait()
+						end
+					end
+				end
+
+				if Value2.Phase.Value == "Idle" then
 					convertFails += 1
-					t6.error("Failed to press convert button")
+
+					local okText, hText = pcall(function()
+						return u60(t11.HivesText, LocalPlayer, Value2.Platform.Value)
+					end)
+					local fdx = HumanoidRootPart.Position.X - hivePos.X
+					local fdz = HumanoidRootPart.Position.Z - hivePos.Z
+					local hDist = math.sqrt(fdx * fdx + fdz * fdz)
+
+					t6.error("Failed to press convert button", string.format("(Phase: %s | Text: %s | Dist: %.1f)", tostring(Value2.Phase.Value), tostring(okText and hText or "err"), hDist))
 
 					if convertFails >= 5 then
 						break
 					elseif convertFails >= 3 and t12.vars.movement == "Tween" then
 						v131(p452, hivePos)
+
+						local landStart = os.clock()
+
+						while not p452.cancelled and HumanoidRootPart.AssemblyLinearVelocity.Magnitude > 0.5 and os.clock() - landStart < 1.5 do
+							RunService.Heartbeat:Wait()
+						end
 					end
 				else
 					convertFails = 0
@@ -57271,15 +57405,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 
 				if stallTime > 15 and not nudgedHive then
 					nudgedHive = true
-					Humanoid:MoveTo(LocalPlayer.SpawnPos.Value.Position)
-					u60(t11.Hives, LocalPlayer, Value2.Platform.Value)
+					Humanoid:MoveTo(hivePos)
+					Humanoid:Move(Vector3.zero, false)
 
-					local hiveCmd = Events:FindFirstChild("PlayerHiveCommand")
-
-					if hiveCmd then
-						pcall(function()
-							hiveCmd:FireServer("ToggleHoneyMaking")
-						end)
+					if Value2.Phase.Value == "Idle" then
+						u60(t11.Hives, LocalPlayer, Value2.Platform.Value)
 					end
 				elseif stallTime > 35 then
 					t6.log("Convert stalled for 35s, resuming farm")
