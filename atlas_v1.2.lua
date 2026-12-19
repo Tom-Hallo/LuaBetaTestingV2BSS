@@ -57267,7 +57267,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				break
 			end
 
-			local hivePos = (Value2.Platform.Value and Value2.Platform.Value.Position) or LocalPlayer.SpawnPos.Value.Position
+			local plat = Value2.Platform.Value
+			local hivePos = (plat and ((plat:IsA("BasePart") and plat.Position) or (plat:FindFirstChild("Circle") and plat.Circle:IsA("BasePart") and plat.Circle.Position) or (plat:IsA("Model") and plat:GetPivot().Position))) or LocalPlayer.SpawnPos.Value.Position
 
 			if not v133(p452, hivePos, "Hive", nil, nil, true) then
 				return true
