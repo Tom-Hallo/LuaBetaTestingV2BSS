@@ -65857,8 +65857,16 @@ do
 	end, autofarm, "priority", {
 		Multiple = true
 	})
-	farming.dupedtokens2 = v3586("Allowed Duped Tokens", farmSettings, t289, true, function(p714)
-		for k, v in pairs(t289) do
+	local t289_duped = {}
+
+	for k, v in pairs(t289) do
+		t289_duped[k] = v
+	end
+
+	t289_duped["Token Link"] = "1629547638"
+
+	farming.dupedtokens2 = v3586("Allowed Duped Tokens", farmSettings, t289_duped, true, function(p714)
+		for k, v in pairs(t289_duped) do
 			t19.duped[v] = p714 and p714[k] and true or nil
 		end
 	end, autofarm, "dupedtokens2", {
