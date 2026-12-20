@@ -56815,9 +56815,89 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 
 		do
 			local n70 = 0
+			local mcFullSince
+			local lastPollenVal
+			local lastPollenTime
+			local recentPollenRate = 0
+			local recentPollenRateTime = 0
+			local MC_SUFFIX_MULT = {
+				[""] = 1,
+				K = 1e3,
+				M = 1e6,
+				B = 1e9,
+				T = 1e12,
+				Q = 1e15,
+				QA = 1e15,
+				QD = 1e15,
+				QN = 1e18,
+				QI = 1e18
+			}
+
+			local function getPollenPerSec()
+				local uiRate = 0
+				local ok, text = pcall(function()
+					local sg = LocalPlayer.PlayerGui:FindFirstChild("ScreenGui")
+					if not sg then
+						return nil
+					end
+					local dv = sg:FindFirstChild("DebugView")
+					local hud = (dv and dv:FindFirstChild("MeterHUD")) or sg:FindFirstChild("MeterHUD")
+					if not hud then
+						return nil
+					end
+					local pm = hud:FindFirstChild("PollenMeter")
+					local bar = pm and pm:FindFirstChild("Bar")
+					local lbl = bar and bar:FindFirstChild("PerSecLabel")
+					return lbl and lbl.Text or nil
+				end)
+
+				if ok and type(text) == "string" then
+					local clean = string.gsub(text, ",", "")
+					local numStr, suf = string.match(clean, "([%d%.]+)%s*([KMBTQkmbtq]?[a-zA-Z]?)%s*/%s*[sS]")
+					local num = numStr and tonumber(numStr)
+
+					if num then
+						local mult = MC_SUFFIX_MULT[string.upper(suf or "")] or 1
+						uiRate = num * mult
+					end
+				end
+
+				local freshDeltaRate = (os.clock() - recentPollenRateTime <= 2.5) and recentPollenRate or 0
+
+				return math.max(uiRate, freshDeltaRate)
+			end
 
 			local function v2790()
-				local v2791 = LocalPlayer.CoreStats.Pollen.Value / LocalPlayer.CoreStats.Capacity.Value * 100
+				local curPollen = LocalPlayer.CoreStats.Pollen.Value
+				local v2791 = curPollen / LocalPlayer.CoreStats.Capacity.Value * 100
+				local nowClk = os.clock()
+				local fullThresh = t12.convert.honeyat >= 100 and 99.5 or t12.convert.honeyat
+
+				if v2791 < fullThresh then
+					mcFullSince = nil
+
+					if lastPollenVal and lastPollenTime then
+						local dt = nowClk - lastPollenTime
+
+						if dt >= 0.05 then
+							local dPollen = curPollen - lastPollenVal
+
+							if dPollen > 0 then
+								recentPollenRate = dPollen / dt
+								recentPollenRateTime = nowClk
+							end
+
+							lastPollenVal = curPollen
+							lastPollenTime = nowClk
+						end
+					else
+						lastPollenVal = curPollen
+						lastPollenTime = nowClk
+					end
+				else
+					lastPollenVal = curPollen
+					lastPollenTime = nowClk
+				end
 
 				if t12.convert.wait then
 					if n70 then
@@ -57015,6 +57095,29 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 
 				if not playerActiveTimes.Coconut or not (os.time() - playerActiveTimes.Coconut < 10) then
 					if not playerActiveTimes["Micro-Converter"] or not (os.time() - playerActiveTimes["Micro-Converter"] < 5) then
+						local fullThresh = convert.honeyat >= 100 and 99.5 or convert.honeyat
+
+						if p450 and convert.honey and convert.instant and convert.instants and convert.instants["Micro Converter"] and v2801 >= fullThresh and not u60(BuffTile.GetBuffInfo, "Festive Blessing") and u65 and v67(HumanoidRootPart.Position) == u65 then
+							mcFullSince = mcFullSince or os.clock()
+
+							if getPollenPerSec() >= 1e11 or os.clock() - mcFullSince >= 2 then
+								local mcCount = u60(ClientStatCache.Get, nil, {
+									"Eggs",
+									"Micro-Converter"
+								})
+
+								if mcCount and mcCount > 0 then
+									Events.PlayerActivesCommand:FireServer({
+										Name = "Micro-Converter"
+									})
+									playerActiveTimes["Micro-Converter"] = os.time()
+									mcFullSince = nil
+
+									return
+								end
+							end
+						end
+
 						if p450 and convert.honey and convert.honeyat <= v2801 and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
 							if t12.beesmas.snowflake and t12.beesmas.snowflakeat <= v2801 and (not playerActiveTimes.Snowflake or os.time() - playerActiveTimes.Snowflake > 3) then
 								if u65 and not (v67(HumanoidRootPart.Position) ~= u65 or u60(BuffTile.GetBuffInfo, "Cool Breeze")) then
