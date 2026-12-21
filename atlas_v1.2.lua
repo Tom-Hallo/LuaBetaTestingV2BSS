@@ -41724,10 +41724,31 @@ do
 								v874(p202, p203)
 							end
 
-							local Sign = p202.Model:WaitForChild("Sign", 1)
+							local Sign = p202.Model and p202.Model:WaitForChild("Sign", 1)
 
-							if t18 and t18.mark[p202.Id] and Sign and Sign.FrontDecal.Texture == "http://www.roblox.com/asset/?id=8173559749" then
-								t18.precisemark[p202.Id] = true
+							if t18 and t18.mark[p202.Id] and p202.Model then
+								local isPreciseMark = false
+								local front = Sign and Sign:FindFirstChild("FrontDecal")
+
+								if front and (front:IsA("Decal") or front:IsA("Texture")) and string.find(front.Texture, "8173559749", 1, true) then
+									isPreciseMark = true
+								else
+									for _, desc in ipairs(p202.Model:GetDescendants()) do
+										if (desc:IsA("Decal") or desc:IsA("Texture")) and string.find(desc.Texture, "8173559749", 1, true) then
+											isPreciseMark = true
+
+											break
+										elseif (desc:IsA("ImageLabel") or desc:IsA("ImageButton")) and string.find(desc.Image, "8173559749", 1, true) then
+											isPreciseMark = true
+
+											break
+										end
+									end
+								end
+
+								if isPreciseMark then
+									t18.precisemark[p202.Id] = true
+								end
 							end
 
 							return
@@ -58264,11 +58285,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		if scorchingStarAura then
 			local n75 = 0
 
-			for _ in pairs(t18.precisemark) do
-				n75 += 1
+			for k in pairs(t18.precisemark) do
+				local m = t18.mark[k]
+
+				if m and m.Position and v67(m.Position) == u65 then
+					n75 += 1
+				end
 			end
 
-			if n75 < 3 then
+			if n75 < 4 then
 				scorchingStarAura = false
 			end
 		end
