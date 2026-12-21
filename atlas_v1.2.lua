@@ -62066,7 +62066,7 @@ do
 			t5.RefreshFolder(c)
 		end
 	end)
-	v100(ImageLabel, "Atlas v1.2", function(p508)
+	v100(ImageLabel, "Bee Swarm Simulator - New-Boosting", function(p508)
 		Frame3.Visible = p508
 		TweenService:Create(ImageLabel, TweenInfo.new(0.1, Enum.EasingStyle.Linear, Enum.EasingDirection.In), {
 			Size = p508 and UDim2.fromOffset(vector22.X, vector22.Y) or UDim2.fromOffset(vector22.X, 25)
