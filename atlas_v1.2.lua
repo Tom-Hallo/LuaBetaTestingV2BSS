@@ -65650,6 +65650,16 @@ do
 	home.uptime = v3580("Uptime: 00:00:00", Home2)
 	home.server_uptime = v3580("Server Uptime: 00:00:00", Home2)
 	v3579(Home2)
+	local function fitLabel(lbl)
+		lbl.TextScaled = true
+
+		local constraint = instanceNew("UITextSizeConstraint")
+
+		constraint.MaxTextSize = 13
+		constraint.MinTextSize = 8
+		constraint.Parent = lbl
+	end
+
 	local function addStatRow(leftText, rightText)
 		local row = instanceNew("Frame")
 
@@ -65663,7 +65673,7 @@ do
 		left.Text = leftText
 		left.Size = UDim2.new(0.5, -6, 1, 0)
 		left.Position = UDim2.new(0, 0, 0, 0)
-		left.TextTruncate = Enum.TextTruncate.AtEnd
+		fitLabel(left)
 		left.Parent = row
 
 		local right = t7.label:Clone()
@@ -65671,7 +65681,7 @@ do
 		right.Text = rightText
 		right.Size = UDim2.new(0.5, -6, 1, 0)
 		right.Position = UDim2.new(0.5, 6, 0, 0)
-		right.TextTruncate = Enum.TextTruncate.AtEnd
+		fitLabel(right)
 		right.Parent = row
 
 		return left, right
