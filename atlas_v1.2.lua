@@ -633,6 +633,7 @@ do
 						precise = true,
 						precisemark = true,
 						precisemarkstand = false,
+						scorching4marks = false,
 						showers = true,
 						clouds = true,
 						balloons = false,
@@ -41724,29 +41725,37 @@ do
 								v874(p202, p203)
 							end
 
-							local Sign = p202.Model and p202.Model:WaitForChild("Sign", 1)
+							if autofarm.scorching4marks then
+								local Sign = p202.Model and p202.Model:WaitForChild("Sign", 1)
 
-							if t18 and t18.mark[p202.Id] and p202.Model then
-								local isPreciseMark = false
-								local front = Sign and Sign:FindFirstChild("FrontDecal")
+								if t18 and t18.mark[p202.Id] and p202.Model then
+									local isPreciseMark = false
+									local front = Sign and Sign:FindFirstChild("FrontDecal")
 
-								if front and (front:IsA("Decal") or front:IsA("Texture")) and string.find(front.Texture, "8173559749", 1, true) then
-									isPreciseMark = true
-								else
-									for _, desc in ipairs(p202.Model:GetDescendants()) do
-										if (desc:IsA("Decal") or desc:IsA("Texture")) and string.find(desc.Texture, "8173559749", 1, true) then
-											isPreciseMark = true
+									if front and (front:IsA("Decal") or front:IsA("Texture")) and string.find(front.Texture, "8173559749", 1, true) then
+										isPreciseMark = true
+									else
+										for _, desc in ipairs(p202.Model:GetDescendants()) do
+											if (desc:IsA("Decal") or desc:IsA("Texture")) and string.find(desc.Texture, "8173559749", 1, true) then
+												isPreciseMark = true
 
-											break
-										elseif (desc:IsA("ImageLabel") or desc:IsA("ImageButton")) and string.find(desc.Image, "8173559749", 1, true) then
-											isPreciseMark = true
+												break
+											elseif (desc:IsA("ImageLabel") or desc:IsA("ImageButton")) and string.find(desc.Image, "8173559749", 1, true) then
+												isPreciseMark = true
 
-											break
+												break
+											end
 										end
 									end
-								end
 
-								if isPreciseMark then
+									if isPreciseMark then
+										t18.precisemark[p202.Id] = true
+									end
+								end
+							else
+								local Sign = p202.Model:WaitForChild("Sign", 1)
+
+								if t18 and t18.mark[p202.Id] and Sign and Sign.FrontDecal.Texture == "http://www.roblox.com/asset/?id=8173559749" then
 									t18.precisemark[p202.Id] = true
 								end
 							end
@@ -58285,16 +58294,26 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		if scorchingStarAura then
 			local n75 = 0
 
-			for k in pairs(t18.precisemark) do
-				local m = t18.mark[k]
+			if autofarm.scorching4marks then
+				for k in pairs(t18.precisemark) do
+					local m = t18.mark[k]
 
-				if m and m.Position and v67(m.Position) == u65 then
+					if m and m.Position and v67(m.Position) == u65 then
+						n75 += 1
+					end
+				end
+
+				if n75 < 4 then
+					scorchingStarAura = false
+				end
+			else
+				for _ in pairs(t18.precisemark) do
 					n75 += 1
 				end
-			end
 
-			if n75 < 4 then
-				scorchingStarAura = false
+				if n75 < 3 then
+					scorchingStarAura = false
+				end
 			end
 		end
 
@@ -65633,6 +65652,11 @@ do
 	v3579(Home2)
 	home.session_honey = v3580("Session Honey: 0?", Home2)
 	home.honey_per_hour = v3580("Honey Per Hour: 0?", Home2)
+	home.sch_honey = v3580("Honey/Sch Star: 0?", Home2)
+	home.highest_sch_honey = v3580("Highest Honey With Sch Star: 0?", Home2)
+	home.lowest_sch_honey = v3580("Lowest Honey With Sch Star: 0?", Home2)
+	home.total_sch_honey = v3580("Total Honey With Sch Star: 0?", Home2)
+	home.avg_sch_honey = v3580("Average Honey/Sch Star: 0?", Home2)
 	home.stop_everything = v3584("Stop Everything", Home2, function(p693)
 		u27 = not p693 or nil
 
@@ -65790,6 +65814,9 @@ do
 	end, autofarm, "precisemark")
 	farming.precisemarkstand = v3584("Stand In Mark To Build Scorching Boost Tokens", farmSettings, nil, autofarm, "precisemarkstand", {
 		Icon = "rbxassetid://10709812485"
+	})
+	farming.scorching4marks = v3584("Scorching 4 Precise Marks", farmSettings, nil, autofarm, "scorching4marks", {
+		Tooltip = "ON: Better-Schoring-Star (<4 field marks -> build, >=4 -> ALL-IN)\nOFF: Original new label behavior"
 	})
 	farming.smartboost = v3584("Smart Boost Movement", farmSettings, function(p710_sb)
 		t10.marks(p710_sb)
@@ -70295,15 +70322,64 @@ if built ~= 1 then
 			local server_uptime = home.server_uptime
 			local session_honey = home.session_honey
 			local honey_per_hour = home.honey_per_hour
+			local sch_honey = home.sch_honey
+			local highest_sch_honey = home.highest_sch_honey
+			local lowest_sch_honey = home.lowest_sch_honey
+			local total_sch_honey = home.total_sch_honey
+			local avg_sch_honey = home.avg_sch_honey
+			local schActive = false
+			local schStartHoney = 0
+			local schLastHoney = 0
+			local schHighest = nil
+			local schLowest = nil
+			local schTotal = 0
+			local schCount = 0
 
 			while true do
 				local v4776 = os.clock() - now
-				local v4777 = Honey.Value - Value
+				local curHoney = Honey.Value
+				local v4777 = curHoney - Value
 
 				uptime.Text = "Uptime: " .. string.format("%02i:%02i:%02i", math.floor(v4776 / 60 / 60), math.floor(v4776 / 60 % 60), math.floor(v4776 % 60))
 				server_uptime.Text = "Server Uptime: " .. string.format("%02i:%02i:%02i", math.floor(ServerTime.Value / 60 / 60), math.floor(ServerTime.Value / 60 % 60), math.floor(ServerTime.Value % 60))
 				session_honey.Text = "Session Honey: " .. v48(v4777)
 				honey_per_hour.Text = "Honey Per Hour: " .. v48(v4777 / v4776 * 3600)
+
+				local okBuff, scAura = pcall(function()
+					local bt = BuffTile or require(ReplicatedStorage.Gui.TileDisplay.BuffTile)
+
+					return bt and bt.GetBuffInfo and u60(bt.GetBuffInfo, "Scorching Star Aura")
+				end)
+				local isSchActive = okBuff and scAura and true or false
+
+				if isSchActive then
+					if not schActive then
+						schActive = true
+						schStartHoney = curHoney
+					end
+
+					local curSch = math.max(0, curHoney - schStartHoney)
+
+					sch_honey.Text = "Honey/Sch Star: " .. v48(curSch) .. " (Active)"
+					total_sch_honey.Text = "Total Honey With Sch Star: " .. v48(schTotal + curSch)
+					avg_sch_honey.Text = "Average Honey/Sch Star: " .. v48((schTotal + curSch) / (schCount + 1))
+				else
+					if schActive then
+						schActive = false
+						schLastHoney = math.max(0, curHoney - schStartHoney)
+						schHighest = schHighest and math.max(schHighest, schLastHoney) or schLastHoney
+						schLowest = schLowest and math.min(schLowest, schLastHoney) or schLastHoney
+						schTotal += schLastHoney
+						schCount += 1
+					end
+
+					sch_honey.Text = "Honey/Sch Star: " .. v48(schLastHoney)
+					total_sch_honey.Text = "Total Honey With Sch Star: " .. v48(schTotal)
+					avg_sch_honey.Text = "Average Honey/Sch Star: " .. (schCount > 0 and v48(schTotal / schCount) or "0?")
+				end
+
+				highest_sch_honey.Text = "Highest Honey With Sch Star: " .. (schHighest and v48(schHighest) or "0?")
+				lowest_sch_honey.Text = "Lowest Honey With Sch Star: " .. (schLowest and v48(schLowest) or "0?")
 				wait(1)
 			end
 		end)
@@ -70352,6 +70428,7 @@ if built ~= 1 then
 		t5.ToggleSwitch(farming2.precise, autofarm2.precise)
 		t5.ToggleSwitch(farming2.precisemark, autofarm2.precisemark)
 		t5.ToggleSwitch(farming2.precisemarkstand, autofarm2.precisemarkstand)
+		t5.ToggleSwitch(farming2.scorching4marks, autofarm2.scorching4marks or false)
 		t5.ToggleSwitch(farming2.smartboost, autofarm2.smartboost)
 		t5.ToggleSwitch(farming2.staypreciseconvert, autofarm2.staypreciseconvert)
 		t5.ToggleSwitch(farming2.smileystar, autofarm2.smileystar)
