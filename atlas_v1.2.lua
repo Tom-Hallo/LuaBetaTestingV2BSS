@@ -65650,13 +65650,39 @@ do
 	home.uptime = v3580("Uptime: 00:00:00", Home2)
 	home.server_uptime = v3580("Server Uptime: 00:00:00", Home2)
 	v3579(Home2)
-	home.session_honey = v3580("Session Honey: 0?", Home2)
-	home.honey_per_hour = v3580("Honey Per Hour: 0?", Home2)
+	local function addStatRow(leftText, rightText)
+		local row = instanceNew("Frame")
+
+		row.BackgroundTransparency = 1
+		row.BorderSizePixel = 0
+		row.Size = UDim2.new(1, 0, 0, 17)
+		row.Parent = Home2.Box
+
+		local left = t7.label:Clone()
+
+		left.Text = leftText
+		left.Size = UDim2.new(0.5, -6, 1, 0)
+		left.Position = UDim2.new(0, 0, 0, 0)
+		left.TextTruncate = Enum.TextTruncate.AtEnd
+		left.Parent = row
+
+		local right = t7.label:Clone()
+
+		right.Text = rightText
+		right.Size = UDim2.new(0.5, -6, 1, 0)
+		right.Position = UDim2.new(0.5, 6, 0, 0)
+		right.TextTruncate = Enum.TextTruncate.AtEnd
+		right.Parent = row
+
+		return left, right
+	end
+
+	home.session_honey, home.honey_per_hour = addStatRow("Session Honey: 0?", "Honey Per Hour: 0?")
+	home.total_sch_honey, home.avg_sch_honey = addStatRow("Total Honey/Sch Star: 0?", "Average Honey/Sch Star: 0?")
+	v3579(Home2)
 	home.sch_honey = v3580("Honey/Sch Star: 0?", Home2)
 	home.highest_sch_honey = v3580("Highest Honey With Sch Star: 0?", Home2)
 	home.lowest_sch_honey = v3580("Lowest Honey With Sch Star: 0?", Home2)
-	home.total_sch_honey = v3580("Total Honey With Sch Star: 0?", Home2)
-	home.avg_sch_honey = v3580("Average Honey/Sch Star: 0?", Home2)
 	home.stop_everything = v3584("Stop Everything", Home2, function(p693)
 		u27 = not p693 or nil
 
@@ -70361,7 +70387,7 @@ if built ~= 1 then
 					local curSch = math.max(0, curHoney - schStartHoney)
 
 					sch_honey.Text = "Honey/Sch Star: " .. v48(curSch) .. " (Active)"
-					total_sch_honey.Text = "Total Honey With Sch Star: " .. v48(schTotal + curSch)
+					total_sch_honey.Text = "Total Honey/Sch Star: " .. v48(schTotal + curSch)
 					avg_sch_honey.Text = "Average Honey/Sch Star: " .. v48((schTotal + curSch) / (schCount + 1))
 				else
 					if schActive then
@@ -70374,7 +70400,7 @@ if built ~= 1 then
 					end
 
 					sch_honey.Text = "Honey/Sch Star: " .. v48(schLastHoney)
-					total_sch_honey.Text = "Total Honey With Sch Star: " .. v48(schTotal)
+					total_sch_honey.Text = "Total Honey/Sch Star: " .. v48(schTotal)
 					avg_sch_honey.Text = "Average Honey/Sch Star: " .. (schCount > 0 and v48(schTotal / schCount) or "0?")
 				end
 
